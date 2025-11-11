@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>UtilesYa — Herramientas rápidas</title>
+  <meta name="description" content="Herramientas online gratis: contador de palabras, generador de contraseñas, texto a PDF, compresor de imágenes y más." />
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;color-scheme:dark}
+    body{font-family:Inter,system-ui,Arial;background:linear-gradient(180deg,#071428 0%, #0b1220 100%);color:white;margin:0;padding:20px}
+    .container{max-width:980px;margin:0 auto}
+    header{display:flex;align-items:center;justify-content:space-between}
+    h1{margin:0;font-size:1.6rem}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:18px}
+    .card{background:rgba(255,255,255,0.03);padding:14px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.4)}
+    label{display:block;font-size:.9rem;margin-bottom:6px;color:#cbd5e1}
+    textarea,input,select,button{width:100%;padding:10px;border-radius:8px;border:0;background:rgba(255,255,255,0.02);color:white}
+    button{cursor:pointer;margin-top:8px}
+    footer{margin-top:24px;font-size:.85rem;color:#94a3b8}
+    .small{font-size:.85rem;color:#9aa7b3}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>UtilesYa</h1>
+        <div class="small">Herramientas gratuitas y rápidas — hechas para usar y compartir</div>
+      </div>
+      <div class="small">Lanzamiento MVP • Sin anuncios todavía</div>
+    </header>
+
+    <div class="grid">
+
+      <!-- CONTADOR DE PALABRAS -->
+      <div class="card">
+        <h3>Contador de palabras y caracteres</h3>
+        <label for="txt-count">Pega tu texto:</label>
+        <textarea id="txt-count" rows="6" placeholder="Escribí o pegá el texto..."></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="btn-count">Contar</button>
+          <button id="btn-clear-count">Borrar</button>
+        </div>
+        <div id="count-result" class="small" style="margin-top:8px"></div>
+      </div>
+
+      <!-- GENERADOR DE CONTRASEÑAS -->
+      <div class="card">
+        <h3>Generador de contraseñas</h3>
+        <label for="pwd-len">Longitud:</label>
+        <input id="pwd-len" type="number" value="12" min="6" max="64" />
+        <label style="margin-top:6px;"><input id="pwd-symbols" type="checkbox" checked /> Incluir símbolos</label>
+        <button id="btn-gen">Generar</button>
+        <input id="pwd-out" readonly style="margin-top:8px" />
+        <button id="btn-copy" style="margin-top:8px">Copiar</button>
+      </div>
+
+      <!-- TEXTO A PDF (esqueleto) -->
+      <div class="card">
+        <h3>Texto → PDF</h3>
+        <label for="pdf-text">Tu texto:</label>
+        <textarea id="pdf-text" rows="6"></textarea>
+        <button id="btn-make-pdf">Descargar PDF</button>
+        <div class="small" style="margin-top:8px">Usa jsPDF. Ideal para recibos o notas.</div>
+      </div>
+
+      <!-- COMPRESOR DE IMAGEN (esqueleto) -->
+      <div class="card">
+        <h3>Comprimir imagen</h3>
+        <label>Subí imagen (JPG/PNG):</label>
+        <input type="file" id="img-file" accept="image/*" />
+        <label for="img-quality">Calidad (0.1 - 1.0):</label>
+        <input id="img-quality" type="number" step="0.1" value="0.7" min="0.1" max="1.0" />
+        <button id="btn-compress">Comprimir y descargar</button>
+        <div id="img-result" class="small" style="margin-top:8px"></div>
+      </div>
+
+      <!-- CONVERSOR SIMPLE -->
+      <div class="card">
+        <h3>Conversor rápido</h3>
+        <label>De Celsius a Fahrenheit:</label>
+        <input id="temp-c" type="number" value="25" />
+        <button id="btn-conv-temp">Convertir</button>
+        <div id="temp-res" class="small" style="margin-top:8px"></div>
+      </div>
+
+      <!-- GENERADOR DE NOMBRES -->
+      <div class="card">
+        <h3>Generador de nombres / frases</h3>
+        <label>Tipo:</label>
+        <select id="name-type">
+          <option value="startup">Nombre startup</option>
+          <option value="usuario">Nickname</option>
+          <option value="frase">Frase corta</option>
+        </select>
+        <button id="btn-gen-name">Generar</button>
+        <input id="name-out" readonly style="margin-top:8px" />
+        <div class="small" style="margin-top:6px">Usá esto para redes o ideas rápidas.</div>
+      </div>
+
+    </div>
+
+    <footer>
+      <div>Hecho por JCX  <a href="#" style="color:#06b6d4">Donar</a> • <a href="#" style="color:#06b6d4">Privacidad</a></div>
+    </footer>
+  </div>
+
+  <!-- Librería jsPDF (CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    // --- CONTADOR DE PALABRAS ---
+    const txtCount = document.getElementById('txt-count');
+    const btnCount = document.getElementById('btn-count');
+    const resultCount = document.getElementById('count-result');
+    const btnClearCount = document.getElementById('btn-clear-count');
+
+    btnCount.addEventListener('click', () => {
+      const text = txtCount.value.trim();
+      if(!text){ resultCount.textContent = 'No hay texto.'; return; }
+      const words = text.split(/\s+/).filter(Boolean).length;
+      const chars = text.length;
+      resultCount.textContent = `Palabras: ${words} • Caracteres: ${chars}`;
+    });
+    btnClearCount.addEventListener('click', () => { txtCount.value=''; resultCount.textContent=''; });
+
+    // --- GENERADOR DE CONTRASEÑAS ---
+    function genPassword(len=12, symbols=true){
+      const letters = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      const syms = '!@#$%^&*()_+[]{}|;:,.<>?';
+      const pool = letters + (symbols ? syms : '');
+      let out='';
+      for(let i=0;i<len;i++){ out += pool[Math.floor(Math.random()*pool.length)]; }
+      return out;
+    }
+    document.getElementById('btn-gen').addEventListener('click', () => {
+      const len = Math.max(6, parseInt(document.getElementById('pwd-len').value||12));
+      const symbols = document.getElementById('pwd-symbols').checked;
+      const pwd = genPassword(len, symbols);
+      document.getElementById('pwd-out').value = pwd;
+    });
+    document.getElementById('btn-copy').addEventListener('click', () => {
+      const p = document.getElementById('pwd-out');
+      if(!p.value) return alert('Generá primero la contraseña');
+      navigator.clipboard.writeText(p.value).then(()=> alert('Copiada al portapapeles'));
+    });
+
+    // --- TEXTO A PDF ---
+    document.getElementById('btn-make-pdf').addEventListener('click', () => {
+      const txt = document.getElementById('pdf-text').value || ' ';
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({unit:'pt',format:'a4'});
+      const lines = doc.splitTextToSize(txt, 520);
+      doc.text(lines, 40, 60);
+      doc.save('documento.pdf');
+    });
+
+    // --- COMPRESOR DE IMAGEN ---
+    document.getElementById('btn-compress').addEventListener('click', () => {
+      const fileIn = document.getElementById('img-file').files[0];
+      if(!fileIn) return alert('Subí una imagen primero');
+      const q = parseFloat(document.getElementById('img-quality').value) || 0.7;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          // reducir a max 1200px ancho/alto
+          const max = 1200;
+          let w = img.width, h = img.height;
+          if(w>max || h>max){
+            if(w>h){ h = Math.round(h * (max/w)); w = max; } else { w = Math.round(w * (max/h)); h = max; }
+          }
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img,0,0,w,h);
+          canvas.toBlob(blob => {
+            const sizeKb = Math.round(blob.size/1024);
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'imagen-comprimida.jpg';
+            a.click();
+            document.getElementById('img-result').textContent = `Descargada — ~${sizeKb} KB (calidad ${q})`;
+          }, 'image/jpeg', q);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(fileIn);
+    });
+
+    // --- CONVERSOR TEMPERATURA ---
+    document.getElementById('btn-conv-temp').addEventListener('click', () => {
+      const c = parseFloat(document.getElementById('temp-c').value || 0);
+      const f = (c * 9/5) + 32;
+      document.getElementById('temp-res').textContent = `${c} °C = ${f.toFixed(1)} °F`;
+    });
+
+    // --- GENERADOR DE NOMBRES SIMPLE ---
+    document.getElementById('btn-gen-name').addEventListener('click', () => {
+      const type = document.getElementById('name-type').value;
+      const startups = ['NexoLabs','PicoByte','AgroPulso','RutaX','VerdeMundo','NodoPlus'];
+      const users = ['ParceCode','NeoMota','TinoDev','RanaByte','MonoCafé','AndesFlow'];
+      const frases = ['Vamos con todo','Dale que va','Pura Vida Digital','Ponte las pilas','Súbele'];
+      let pick;
+      if(type==='startup') pick = startups[Math.floor(Math.random()*startups.length)];
+      else if(type==='usuario') pick = users[Math.floor(Math.random()*users.length)];
+      else pick = frases[Math.floor(Math.random()*frases.length)];
+      document.getElementById('name-out').value = pick;
+    });
+
+  </script>
+</body>
+</html>
